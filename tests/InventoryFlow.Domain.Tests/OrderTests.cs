@@ -108,4 +108,17 @@ public class OrderTests
         order.Status.Should().Be(OrderStatus.Cancelled);
         order.DomainEvents.Should().ContainSingle(e => e is OrderCancelledEvent);
     }
+
+    [Fact]
+    public void Cancel_AfterShipped_ShouldThrow()
+    {
+        var order = Order.Create(Guid.NewGuid(), Guid.NewGuid());
+        order.AddItem(Guid.NewGuid(), "SKU-001", 1, 10m);
+        order.MarkAsReserved();
+        order.MarkAsShipped();
+
+        var act = () => order.Cancel();
+
+        act.Should().Throw<DomainException>().WithMessage("*already Shipped*");
+    }
 }

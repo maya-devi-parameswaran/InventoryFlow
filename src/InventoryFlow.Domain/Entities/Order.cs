@@ -75,7 +75,7 @@ public class Order : BaseEntity, IAggregateRoot
 
     public void Cancel()
     {
-        if (Status is OrderStatus.Delivered or OrderStatus.Cancelled)
+        if (Status is OrderStatus.Shipped or OrderStatus.Delivered or OrderStatus.Cancelled)
             throw new DomainException($"Cannot cancel an order that is already {Status}.");
 
         var previousStatus = Status;
