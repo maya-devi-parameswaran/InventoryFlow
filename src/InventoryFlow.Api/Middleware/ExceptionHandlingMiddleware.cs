@@ -61,6 +61,11 @@ public class ExceptionHandlingMiddleware
                 new { title = "Forbidden", detail = "You do not have permission to perform this action.", errors = (object?)null }
             ),
 
+            NotFoundException notFoundEx => (
+                HttpStatusCode.NotFound,
+                new { title = "Not found", detail = notFoundEx.Message, errors = (object?)null }
+            ),
+
             _ => (
                 HttpStatusCode.InternalServerError,
                 new { title = "An unexpected error occurred.", detail = (string?)null, errors = (object?)null }

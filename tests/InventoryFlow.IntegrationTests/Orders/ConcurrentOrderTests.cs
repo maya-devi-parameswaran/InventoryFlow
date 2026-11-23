@@ -61,7 +61,7 @@ namespace InventoryFlow.IntegrationTests.Orders
                 await using var context = _fixture.CreateContext();
                 var handler = new CreateOrderCommandHandler(
                     new UnitOfWork(context),
-                    new FakeCurrentUser(Guid.NewGuid()));
+                    new TestCurrentUser(Guid.NewGuid()));
 
                 await startGate.Task;
 
@@ -110,12 +110,6 @@ namespace InventoryFlow.IntegrationTests.Orders
             orderedQuantity.Should().Be(stock.QuantityReserved, "orders and reservations must agree");
             orders.Should().HaveCount(succeeded);
             stock.QuantityOnHand.Should().Be(availableUnits, "reserving must not remove stock from the shelf");
-
-        }
-
-        private sealed class FakeCurrentUser(Guid userId) : ICurrentUserService
-        {
-            public Guid? UserId => userId;
-        }
+        }        
     }
 }

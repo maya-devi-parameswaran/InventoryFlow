@@ -19,5 +19,7 @@ namespace InventoryFlow.Api.Services
                 return Guid.TryParse(value, out var id) ? id : null;
             }
         }
+
+        public bool IsInRole(string role) => _accessor.HttpContext?.User.IsInRole(role) ?? false;
     }
 }
