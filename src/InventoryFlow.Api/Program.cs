@@ -1,4 +1,5 @@
 using FluentValidation;
+using InventoryFlow.Api.Hubs;
 using InventoryFlow.Api.Services;
 using InventoryFlow.Application.Common.Behaviors;
 using InventoryFlow.Application.Common.Behaviours;
@@ -89,6 +90,20 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
         ClockSkew = TimeSpan.Zero // no grace period on expiry — tokens expire exactly when they say
     };
+
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            if (!string.IsNullOrEmpty(accessToken) &&
+                context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+            {
+                context.Token = accessToken;
+            }
+            return Task.CompletedTask;
+        }
+    };
 });
 
 builder.Services.AddAuthorization();
@@ -108,6 +123,8 @@ builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LoggingBehavi
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
+builder.Services.AddSignalR();
+builder.Services.AddScoped<IStockNotifier, SignalRStockNotifier>();
 
 var app = builder.Build();
 
@@ -130,10 +147,12 @@ if (app.Environment.IsDevelopment())
 app.UseMiddleware<InventoryFlow.Api.Middleware.ExceptionHandlingMiddleware>();
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<StockHub>("/hubs/stock");
 
 app.Run();

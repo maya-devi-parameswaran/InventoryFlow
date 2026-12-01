@@ -1,5 +1,6 @@
 ﻿// Entities/StockItem.cs
 using InventoryFlow.Domain.Common;
+using InventoryFlow.Domain.Events;
 using InventoryFlow.Domain.Exceptions;
 
 namespace InventoryFlow.Domain.Entities;
@@ -58,8 +59,14 @@ public class StockItem : BaseEntity
         if (quantity > QuantityReserved)
             throw new DomainException("Cannot fulfill more than reserved.");
 
+        var wasAboveThreshold = QuantityOnHand > ReorderThreshold;
+
         QuantityReserved -= quantity;
         QuantityOnHand -= quantity;
+
+        // Only fire when we CROSS the threshold, not on every shipment while already low
+        if (wasAboveThreshold && IsBelowReorderThreshold())
+            AddDomainEvent(new LowStockEvent(ProductId, WarehouseId, QuantityOnHand, ReorderThreshold));
     }
 
     public bool IsBelowReorderThreshold() => QuantityOnHand <= ReorderThreshold;
