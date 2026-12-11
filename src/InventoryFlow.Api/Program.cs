@@ -5,6 +5,7 @@ using InventoryFlow.Application.Common.Behaviors;
 using InventoryFlow.Application.Common.Behaviours;
 using InventoryFlow.Application.Common.Interfaces;
 using InventoryFlow.Application.Features.Products.Commands.CreateProduct;
+using InventoryFlow.Infrastructure.Caching;
 using InventoryFlow.Infrastructure.Identity;
 using InventoryFlow.Infrastructure.Persistence;
 using MediatR;
@@ -13,6 +14,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Microsoft.Extensions.Caching.StackExchangeRedis;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -125,6 +127,13 @@ builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 builder.Services.AddSignalR();
 builder.Services.AddScoped<IStockNotifier, SignalRStockNotifier>();
+
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = builder.Configuration.GetConnectionString("Redis");
+    options.InstanceName = "InventoryFlow:";   // prefixes every key, so the app's keys are easy to spot
+});
+builder.Services.AddScoped<ICacheService, DistributedCacheService>();
 
 var app = builder.Build();
 
